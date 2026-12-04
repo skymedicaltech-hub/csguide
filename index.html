@@ -988,7 +988,7 @@ function petSVG(){return `<svg viewBox="0 0 40 76" aria-hidden="true"><defs><lin
       設定（時刻・量・文章など）は「管理アプリ」で変更します。このファイルは書き換え不要です。
    ========================================================= */
 const SETTINGS_URL = 'https://script.google.com/macros/s/AKfycbxjTUk8w01y31N3Gobc_G-l6dJl6O9sD4WQ5M47qpfE5mk8QZBciP36FMhEcFCPUB-v/exec';
-const APP_VERSION = '1.9.46';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
+const APP_VERSION = '1.9.48';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
 
 // 設定の初期値（スプレッドシートに設定がないとき・読み込めないときに使う）
 const DEFAULT_CONFIG = {
@@ -1009,7 +1009,7 @@ const DEFAULT_CONFIG = {
   home:   { start:'09:00', arrive:'12:30' },   // 自宅で飲む人（検査時間がQRコード等で分からないときに使う）
   arriveBeforeExam: 30,            // 自宅で飲む人：来院は検査の何分前か（検査時間が分かるとき）
   homeStartFixed: true,            // 1.9.30：自宅で飲む人の飲み始めを固定する（true＝検査時間でずらさない。false＝来院がずれた分だけずらす）
-  homeStartTime: '09:00',          // 1.9.31：固定するときの飲み始め（飲み方にかかわらず同じ時刻）
+  homeStartTime: '09:00',          // 1.9.31：固定するときの飲み始め（1.9.48〜：飲み方ごとの homeStart がないときだけ使う）
   clinic: { arrive:'08:50', start:'09:00' },   // 院内で飲む人（β1.6.88：来院8:50・飲み始め9:00ごろ。飲み方ナビも使える）
 
   method: '2-1',                   // 標準の飲み方（QRコードで指定がないとき）
@@ -1397,9 +1397,10 @@ const homeArrive = () => { const e = toMin(S.examTime); return isNaN(e) ? CONFIG
 // 自宅で飲む人の飲み始め（飲み方ごと）。検査時間が分かるときは、来院時刻がずれた分だけ同じようにずらす
 const homeStart = () => {
   const base = (MP() && MP().homeStart) || CONFIG.home.start;
-  if(CONFIG.homeStartFixed !== false) return /^\d{1,2}:\d{2}$/.test(String(CONFIG.homeStartTime || '')) ? CONFIG.homeStartTime : '09:00';   // 1.9.31：固定するとき（初期値）は、飲み方・検査時間にかかわらず、設定した時刻
+  const ok = t => /^\d{1,2}:\d{2}$/.test(String(t || ''));
+  if(CONFIG.homeStartFixed !== false) return ok(MP() && MP().homeStart) ? MP().homeStart : ok(CONFIG.homeStartTime) ? CONFIG.homeStartTime : '09:00';   // 1.9.48：固定するときは、飲み方ごとの飲み始め（2杯1杯法 9:00・1杯1杯法 8:00。院長が決めた）。検査時間ではずらさない   // 1.9.31：固定するとき（初期値）は、飲み方・検査時間にかかわらず、設定した時刻
   if(isNaN(toMin(S.examTime))) return base;
-  return fromMin(toMin(base) + toMin(homeArrive()) - toMin(CONFIG.home.arrive));
+  return fromMin(toMin(base) + toMin(homeArrive()) - toMin(CONFIG.home.arrive)).padStart(5,'0');   // 1.9.48：08:30 の形に
 };
 // β1.6.88：飲み始めの時刻（自宅は検査時間で変わる／院内は決まった時刻）
 const startTime = () => S.place === 'clinic' ? (CONFIG.clinic.start || '09:00') : homeStart();
