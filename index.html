@@ -988,7 +988,7 @@ function petSVG(){return `<svg viewBox="0 0 40 76" aria-hidden="true"><defs><lin
       設定（時刻・量・文章など）は「管理アプリ」で変更します。このファイルは書き換え不要です。
    ========================================================= */
 const SETTINGS_URL = 'https://script.google.com/macros/s/AKfycbxjTUk8w01y31N3Gobc_G-l6dJl6O9sD4WQ5M47qpfE5mk8QZBciP36FMhEcFCPUB-v/exec';
-const APP_VERSION = '1.9.51';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
+const APP_VERSION = '1.9.53';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
 
 // 設定の初期値（スプレッドシートに設定がないとき・読み込めないときに使う）
 const DEFAULT_CONFIG = {
@@ -1482,7 +1482,7 @@ function renderSchedule(){
   if(!days.some(d => d.key === selDay)) selDay = defaultDay(days);
   const idx = days.findIndex(d => d.key === selDay), d = days[idx];
 
-  let h = `<div class="panel summary"><div><span class="dl">検査日</span><div class="d">${fmtD(parseD(S.date))}</div><div class="p">下剤は${place}・${methodLabel()}</div></div><button type="button" id="btnChange">変更</button></div>`;
+  let h = `<div class="panel summary"><div><span class="dl">検査日</span><div class="d">${fmtD(parseD(S.date))}</div><div class="p">下剤は${esc(place)}・${esc(methodLabel())}</div></div><button type="button" id="btnChange">変更</button></div>`;
   h += a2hsCard();   // β1.6.57：ホーム画面に追加の案内（追加した・あとでを押したら出さない）
   // β1.6.0：前日までに確認すること（注意事項と下剤の飲み方の流れ）への入口。検査後のタブでは出さない
   if(selDay !== 'after'){
