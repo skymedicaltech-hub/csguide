@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="tablet.webmanifest">
 <meta name="theme-color" content="#2A8CD8">
-<title>大腸内視鏡検査の説明（看護師用タブレット）Ver3.7.14</title>
+<title>大腸内視鏡検査の説明（看護師用タブレット）Ver3.9.0</title>
 <style>
 :root{
   --navy:#17325C; --navy2:#2B4A7A; --sky1:#4DB0EE; --sky2:#A9DBF8; --sky3:#E6F5FD;
@@ -871,7 +871,7 @@ button{touch-action:manipulation}
 .land #sheet .box>h2,.land #sheet .box>p,.land #sheet .box>.close{grid-column:1/-1}
 .land #sheet .svrow{grid-column:1/-1}
 #sheet .svrow .svsum{white-space:nowrap}
-@media (orientation:landscape){#sheet .box{padding:22px 32px}#sheet h2{margin-bottom:10px}#sheet .row{padding:9px 0}#sheet .close{margin-top:14px;height:58px}}
+@media (orientation:landscape){#sheet .box{padding:22px 32px}#sheet h2{margin-bottom:10px}#sheet .row{padding:7px 0}#sheet .close{margin-top:10px;height:56px}}/* Ver3.9.0 「アプリの更新」の行を足したので少しつめた */
 #toast{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);background:rgba(23,50,92,.92);color:#fff;padding:16px 30px;border-radius:999px;font-size:22px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 #toast.on{opacity:1}
 
@@ -1315,6 +1315,7 @@ button{touch-action:manipulation}
     <div class="row">パスワード（数字4けた）<div class="pwchg"><input type="password" id="inPw" inputmode="numeric" maxlength="4" placeholder="新しい番号" autocomplete="off"><button id="bPw">変更</button></div></div>
     <div class="row svrow">アンケートの集計<div style="display:flex;align-items:center"><div class="svsum" id="svSum"></div><button id="bSvReset">リセット</button></div></div>
     <div class="row lkrow">管理アプリとのつながり<div class="lkr"><div class="lksum" id="lkSum"></div><div class="bkbtns"><button id="bLkScan">QRを読んでつなぐ</button><button id="bLkOff">つながりを外す</button></div></div></div>
+    <div class="row bkrow updrow">アプリの更新<div class="lkr"><div class="lksum" id="updState"></div><div class="bkbtns"><button id="bUpdNow">今すぐ更新を確かめる</button></div></div></div><!-- Ver3.9.0 手動の更新(院長の依頼) -->
     <div class="row bkrow">設定のバックアップ<div class="bkbtns"><button id="bBkSave">ファイルに保存</button><button id="bBkLoad">ファイルから戻す</button><input type="file" id="inBk" accept=".json,application/json" hidden></div></div>
     <p class="small">「要確認」の印は、医師の確認が済んでいない内容に付いています。患者さんへ説明するときは「表示しない」にしてください。設定はこのタブレットに保存されます。院内の管理アプリとつないでいるときは、飲み方・コップの量・3つの時刻は管理アプリで決めたものになり（ここでは変えられません）、アンケートの答えは管理アプリで集計します。</p>
     <p class="small" id="verLine"></p>
@@ -1354,7 +1355,7 @@ button{touch-action:manipulation}
 
 <script>
 document.querySelectorAll('img[data-dup]').forEach(i=>{const o=document.querySelector('img[data-n="'+i.dataset.dup+'"]');if(o)i.src=o.src;});
-const VERSION='Ver3.7.14';
+const VERSION='Ver3.9.0';
 const DEF={fs:1.15,method:'2to1',cup:180,chk:0,dinner:'20:00',laxa:'21:00',bp:'7:00',pw:'0000'};
 let S=Object.assign({},DEF);
 try{const s=JSON.parse(localStorage.getItem('csTablet1')||'null');if(s)S=Object.assign(S,s)}catch(e){}
@@ -1846,7 +1847,7 @@ lkShow();
     if(u.last)t+='　／　更新の確認：'+hm(u.last)+(u.res==='ok'?'（最新です）':u.res==='new'?(u.to===VERSION?'（'+u.to+'に更新しました）':'（新しい版'+u.to+'あり。次の日にもう一度更新します）'):'');
     el.textContent=t;};
   line();
-  if(location.protocol!=='https:')return;
+  if(location.protocol!=='https:'){const b0=document.getElementById('bUpdNow');if(b0)b0.onclick=()=>{const e=document.getElementById('updState');e.textContent='この開き方では確かめられません（GitHub Pages で開いたときに使えます）';};return;}
   let lastTouch=Date.now(),busyChk=false;
   ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},true));
   // Ver3.2.0 最後の画面・スマホアプリの案内の画面で置いたままのときも確かめる（説明中に入れ替わらないよう、この2つは5分さわられていないとき）
@@ -1872,6 +1873,28 @@ lkShow();
     }catch(e){const o=ld();o.fail=Date.now();sv(o);}
     finally{busyChk=false;}
   }
+  // Ver3.9.0 手動の更新(設定の「今すぐ更新を確かめる」)。1日1回の決まり・さわっていない時間を待たずに、すぐ確かめる
+  const st=(t,c)=>{const e=document.getElementById('updState');e.textContent=t;e.className='lksum'+(c?' '+c:'');};
+  async function manual(){
+    if(busyChk)return;
+    const btn=document.getElementById('bUpdNow');busyChk=true;btn.disabled=true;st('確かめています…');
+    try{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+      const r=await fetch('tablet.html?upd='+Date.now(),{cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+      if(!r.ok)throw 0;
+      const m=/const VERSION='(Ver[0-9.]+)'/.exec(await r.text());if(!m)throw 0;
+      const v=m[1],now=Date.now(),u=ld();
+      try{const g=await navigator.serviceWorker.getRegistration('./tablet.html');if(g)g.update();}catch(e){}
+      if(v===VERSION){sv({day:today(),last:now,res:'ok',to:u.to});line();st('最新です（'+VERSION+'）','okk');return;}
+      sv({day:today(),last:now,res:'new',to:v,tried:today()});
+      st('新しい版（'+v+'）に更新します','okk');
+      const b=document.getElementById('updMsg');b.textContent='新しい版（'+v+'）に更新します';b.classList.add('on');
+      setTimeout(()=>location.reload(),2000);
+    }catch(e){st('確かめられませんでした。通信を確かめて、もう一度押してください','ng');}
+    finally{busyChk=false;btn.disabled=false;}
+  }
+  document.getElementById('bUpdNow').onclick=manual;
+  window.__updManual=manual;
   setInterval(check,60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(check,61000)});
   window.__updCheck=check;
