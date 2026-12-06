@@ -988,7 +988,7 @@ function petSVG(){return `<svg viewBox="0 0 40 76" aria-hidden="true"><defs><lin
       設定（時刻・量・文章など）は「管理アプリ」で変更します。このファイルは書き換え不要です。
    ========================================================= */
 const SETTINGS_URL = 'https://script.google.com/macros/s/AKfycbxjTUk8w01y31N3Gobc_G-l6dJl6O9sD4WQ5M47qpfE5mk8QZBciP36FMhEcFCPUB-v/exec';
-const APP_VERSION = '1.9.48';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
+const APP_VERSION = '1.9.51';   // 3つのアプリで1本の通し番号（このファイルは、中身を直したときだけ新しい版になる）
 
 // 設定の初期値（スプレッドシートに設定がないとき・読み込めないときに使う）
 const DEFAULT_CONFIG = {
@@ -1006,8 +1006,8 @@ const DEFAULT_CONFIG = {
   ],
   bpMedBy: '07:00',                // 血圧の薬はこの時刻までに
 
-  home:   { start:'09:00', arrive:'12:30' },   // 自宅で飲む人（検査時間がQRコード等で分からないときに使う）
-  arriveBeforeExam: 30,            // 自宅で飲む人：来院は検査の何分前か（検査時間が分かるとき）
+  home:   { start:'09:00', arrive:'13:00' },   /* 1.9.51：12:30 → 13:00（来院は検査の予約時間） */   // 自宅で飲む人（検査時間がQRコード等で分からないときに使う）
+  arriveBeforeExam: 0,             // 自宅で飲む人：来院は検査の何分前か（検査時間が分かるとき）。1.9.51：30 → 0＝検査の予約時間に来院（院長の指示 2026-12-06。タブレット Ver3.7.2 とそろえた）
   homeStartFixed: true,            // 1.9.30：自宅で飲む人の飲み始めを固定する（true＝検査時間でずらさない。false＝来院がずれた分だけずらす）
   homeStartTime: '09:00',          // 1.9.31：固定するときの飲み始め（1.9.48〜：飲み方ごとの homeStart がないときだけ使う）
   clinic: { arrive:'08:50', start:'09:00' },   // 院内で飲む人（β1.6.88：来院8:50・飲み始め9:00ごろ。飲み方ナビも使える）
@@ -1392,7 +1392,7 @@ const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); retu
 const fromMin = n => `${Math.floor(n/60)}:${String(((n % 60) + 60) % 60).padStart(2,'0')}`;
 // 自宅で飲む人の来院時刻：検査時間が分かれば「検査の arriveBeforeExam 分前」、分からなければ共通の時刻
 // 1.9.23：「0分前」（検査時刻に来院）も使えるようにした。前は 0 が「設定なし」と同じ扱いになり、30分前になっていた
-const arriveBefore = () => { const v = CONFIG.arriveBeforeExam, n = (v === '' || v == null) ? NaN : Number(v); return Number.isFinite(n) && n >= 0 ? n : 30; };
+const arriveBefore = () => { const v = CONFIG.arriveBeforeExam, n = (v === '' || v == null) ? NaN : Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };   // 1.9.51：設定がないときは 0（予約時間に来院）
 const homeArrive = () => { const e = toMin(S.examTime); return isNaN(e) ? CONFIG.home.arrive : fromMin(e - arriveBefore()); };
 // 自宅で飲む人の飲み始め（飲み方ごと）。検査時間が分かるときは、来院時刻がずれた分だけ同じようにずらす
 const homeStart = () => {
